@@ -1,0 +1,9 @@
+import axios from "axios";
+import { useEffect, useState } from "react";
+import { auditLogService, type AuditLog } from "../../services/audit-log.service";
+import type { UserRole } from "../../types/auth.types";
+export default function AuditLogPanel({ role }: { role: UserRole }) {
+  const [logs, setLogs] = useState<AuditLog[]>([]); const [error, setError] = useState<string | null>(null);
+  useEffect(() => { async function load() { try { setLogs(role === "admin" ? await auditLogService.platform() : await auditLogService.school()); } catch (requestError) { setError(axios.isAxiosError(requestError) ? requestError.response?.data?.error?.message ?? "Unable to load audit logs." : "Unable to load audit logs."); } } void load(); }, [role]);
+  return <section className="mx-auto mt-6 max-w-5xl rounded-2xl bg-white p-6 shadow-sm sm:p-8"><h2 className="text-xl font-bold text-slate-900">Audit logs</h2><p className="mt-1 text-sm text-slate-600">Most recent 100 recorded platform actions.</p>{error && <p className="mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}{logs.length === 0 && !error ? <p className="mt-5 text-sm text-slate-600">No audit events recorded yet.</p> : <div className="mt-5 overflow-x-auto"><table className="w-full min-w-[700px] text-left text-sm"><thead className="border-b text-slate-500"><tr><th className="p-3">When</th><th className="p-3">Action</th><th className="p-3">Target</th><th className="p-3">Actor</th></tr></thead><tbody>{logs.map((log) => <tr className="border-b" key={log.id}><td className="p-3">{new Date(log.createdAt).toLocaleString()}</td><td className="p-3 font-semibold">{log.action.replace(".", " ")}</td><td className="p-3">{log.targetType}</td><td className="p-3 text-slate-600">{log.actorUserId ?? "System"}</td></tr>)}</tbody></table></div>}</section>;
+}
